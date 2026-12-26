@@ -2,6 +2,7 @@ import React, {useState,useEffect,useRef} from "react"
 import {createRoot} from "react-dom/client"
 import {Send, LayoutDashboard, Users, Building2, CalendarCheck, Wallet, LogOut, Plus, Search, ArrowRight, X, Pencil, Trash2, Menu, LockKeyhole, ChevronRight} from "lucide-react"
 import "./style.css"
+import {snapshot} from "./demo.js"
 
 const sections = {
   overview:["Overview",LayoutDashboard],
@@ -24,6 +25,7 @@ const initials = name => name.split(/\s+/).slice(0,2).map(s=>s[0]).join("")
 const brand = <strong className="brand"><Send size={28}/>PeoplePilot</strong>
 
 async function api(path,token,method="GET",body){
+  if(__DEMO__) throw new Error("Read-only demo")
   const response = await fetch("/api/"+path,{method, headers:{
     "Content-Type":"application/json", ...(token && {Authorization:"Bearer "+token})
   }, body:JSON.stringify(body)})
@@ -49,13 +51,22 @@ function Login({start,message}){
       <div className="orbit"><Send size={72}/></div>
       <small>01 / PORTFOLIO DEMO</small>
     </section>
-    <form onSubmit={submit}><LockKeyhole color="#147567"/><h2>Welcome back</h2><p>Sign in to the PeoplePilot demo.</p>
+    {__DEMO__ ? <div className="chooser">
+      <small>READ-ONLY PORTFOLIO DEMO</small>
+      <h2>Explore PeoplePilot</h2>
+      <p>Choose a simulated view. All records are fictional. No sign-in or changes are possible.</p>
+      <button onClick={()=>start({role:"admin"})}>Preview Admin <ArrowRight size={17}/></button>
+      <p>Explore the dashboard, directory, attendance and sample payroll.</p>
+      <button className="staff" onClick={()=>start({role:"staff"})}>Preview Staff <ArrowRight size={17}/></button>
+      <p>Browse the same team without the payroll tab.</p>
+      <p>For demonstration only. Never enter personal data.</p>
+    </div> : <form onSubmit={submit}><LockKeyhole color="#147567"/><h2>Welcome back</h2><p>Sign in to the PeoplePilot demo.</p>
       <label>Account<select name="account"><option value="admin">Admin</option><option value="staff">Staff</option></select></label>
       <label>Password<input type="password" autoComplete="current-password" name="password" maxLength={256} required/></label>
       {error && <p role="alert">{error}</p>}
       <button disabled={busy}>{busy?"Signing in…":"Sign in"} <ArrowRight size={17}/></button>
       <p>Synthetic data only. Use your locally configured password.</p>
-    </form>
+    </form>}
   </main>
 }
 
@@ -99,6 +110,7 @@ function Editor({mode,row,table,data,close,save}){
 
 function Workspace({session,logout}){
   const admin=session.role==="admin"
+  const writable=!__DEMO__ && admin
   const tables=Object.keys(fields).filter(k=>admin||k!=="payroll")
   const [page,setPage]=useState("overview")
   const [data,setData]=useState(null)
@@ -113,6 +125,7 @@ function Workspace({session,logout}){
   const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-")
   function go(key){setPage(key);search("");setFilter("");toggle(false)}
   async function load(){
+    if(__DEMO__) return setData(snapshot(today,admin))
     setError("")
     try{
       const entries=await Promise.all(tables.map(async k=>[k,await api(k,session.token)]))
@@ -143,15 +156,15 @@ function Workspace({session,logout}){
         return <button key={k} className={page===k?"selected":""} onClick={()=>go(k)}><Icon size={19}/>{title}</button>
       })}
       <div className="user"><b>{admin?"A":"S"}</b><div>{admin?"Admin":"Staff"}<br/><span>Demo workspace</span></div>
-      <button aria-label="Sign out" onClick={()=>logout("")}><LogOut size={18}/></button></div>
+      <button aria-label={__DEMO__?"Switch view":"Sign out"} onClick={()=>logout("")}>{__DEMO__?"Switch":<LogOut size={18}/>}</button></div>
     </aside>
     <main className="content">
       <header className="top"><button className="icon mobile" aria-label="Navigation" onClick={()=>toggle(true)}><Menu/></button>
-        Workspace <ChevronRight size={15}/> <strong>{sections[page][0]}</strong><span>Synthetic data only</span></header>
+        Workspace <ChevronRight size={15}/> <strong>{sections[page][0]}</strong><span>{__DEMO__?"Read-only demo":"Synthetic data only"}</span></header>
       <article>
         <header><div><h1>{overview?"Team overview":sections[page][0]}</h1>
-          <p>{overview?now.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"}):data ? data[table].length+" records · "+(admin?"Admin access":"Read only") : ""}</p></div>
-          {data&&admin&&<button onClick={()=>edit({mode:"Add",row:{}})}><Plus size={17}/>Add {sections[table][2]}</button>}
+          <p>{overview?now.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"}):data ? data[table].length+" records · "+(writable?"Admin access":"Read only") : ""}</p></div>
+          {data&&writable&&<button onClick={()=>edit({mode:"Add",row:{}})}><Plus size={17}/>Add {sections[table][2]}</button>}
         </header>
         {error?<p role="alert">{error} <button onClick={load}>Retry</button></p>:!data?<p>Loading workspace…</p>:<>
           {overview&&<div className="stats">
@@ -168,25 +181,25 @@ function Workspace({session,logout}){
           </div>}
           <section className="panel">
             <header>{overview?<><h2>Recent employees</h2><button className="plain" onClick={()=>go("employees")}>View all <ArrowRight size={16}/></button></>:
-              <><div className="search"><Search size={17}/><input type="search" aria-label="Search records" placeholder={"Search "+page+"…"} value={query} onChange={e=>search(e.target.value)}/></div>
+              <><div className="search"><Search size={17}/><input type="search" aria-label="Search records" autoComplete="off" placeholder={__DEMO__?"Search fictional data…":"Search "+page+"…"} value={query} onChange={e=>search(e.target.value)}/></div>
               <select aria-label="Filter" value={filter} onChange={e=>setFilter(e.target.value)}><option value="">All {statuses[table]?"statuses":"locations"}</option>
               {(statuses[table]||[...new Set(data.departments.map(r=>r.location))]).map(s=><option key={s}>{s}</option>)}</select></>}
             </header>
-            <div className="scroll"><table><thead><tr>{Object.values(fields[table]).map(f=><th key={f}>{f}</th>)}{admin&&<th>Actions</th>}</tr></thead>
+            <div className="scroll"><table><thead><tr>{Object.values(fields[table]).map(f=><th key={f}>{f}</th>)}{writable&&<th>Actions</th>}</tr></thead>
             <tbody>{rows.slice(0,overview?5:rows.length).map(row=><tr key={row.id}>
               {Object.keys(fields[table]).map(key=>{
                 const value=display(row,key)
                 return <td key={key}>{key==="status"?<span className={"pill "+value}>{value}</span>:
                   key==="employee_id"||key==="name"&&table==="employees"?<div className="person"><b className={"color"+(row.id%4)}>{initials(value)}</b>{value}</div>:value}</td>
               })}
-              {admin&&<td>{[["Edit",Pencil],["Delete",Trash2]].map(([mode,Icon])=><button className="icon" key={mode} aria-label={mode+" record "+row.id} onClick={()=>edit({row,mode})}><Icon size={16}/></button>)}</td>}
+              {writable&&<td>{[["Edit",Pencil],["Delete",Trash2]].map(([mode,Icon])=><button className="icon" key={mode} aria-label={mode+" record "+row.id} onClick={()=>edit({row,mode})}><Icon size={16}/></button>)}</td>}
             </tr>)}</tbody></table></div>
             {!rows.length&&<p className="empty">No matching records.</p>}
           </section>
         </>}
       </article>
     </main>
-    {editor&&<Editor {...editor} table={table} data={data} close={()=>edit(null)} save={save}/>}
+    {writable&&editor&&<Editor {...editor} table={table} data={data} close={()=>edit(null)} save={save}/>}
   </div>
 }
 

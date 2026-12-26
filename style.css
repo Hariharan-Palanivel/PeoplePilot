@@ -79,3 +79,8 @@ dialog::backdrop,.shade{background:#0a1b2e80}footer{justify-content:flex-end;mar
  h1{font-size:25px}article{padding-top:24px}article>header{flex-wrap:wrap;gap:14px}.panel header{padding:14px}.search,.search input{width:100%}th,td{padding:12px}
 }
 .stats .breakdown{max-height:210px;overflow:auto}
+.login .chooser{width:min(84%,390px);margin:auto;padding:38px 0}
+.chooser small{color:var(--green)}
+.chooser .staff{color:var(--green);background:#e4f3ee}
+.chooser p:last-child{margin-top:28px}
+.user button{font-size:12px}

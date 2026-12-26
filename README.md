@@ -1,8 +1,20 @@
 # PeoplePilot
 
-Portfolio project 01 · local HR dashboard demo. Use only invented data. Never enter real employee, banking, tax or payroll information. No accounts or secrets are bundled.
+Portfolio project 01 · synthetic dashboard demo. Use only invented data. Never enter real employee, banking, tax or payroll information. No accounts or secrets are bundled.
 
-## Local setup
+## Public portfolio preview on GitHub Pages
+
+The checked-in docs folder is the entire static website. Publish only that folder from the main branch of the PeoplePilot repository. The project URL must end in /PeoplePilot/ with matching case. No GitHub build step, server, Python, database, secrets or environment settings are needed. Keep .nojekyll, licenses.txt, index.html and the referenced assets together. Do not expose the repository root, local API, development server, database or .env through a web server.
+
+Anyone can switch views. Both are read-only. Admin includes sample payroll. Staff hides that tab for illustration. Every fixture is public, including payroll, and the role selector provides no authentication or confidentiality. The demo uses invented data from demo.js and the visitor's local date. Search stays in browser memory. Refresh resets the view. Never put personal information or secrets in fixtures or frontend code. The host may log ordinary web requests.
+
+### Rebuild when changing the frontend
+
+Use Node 22.12+ (tested with 24.16.0) and the frontend packages in package.json. With dependencies available, run npm.cmd run build then npm.cmd run preview and open /PeoplePilot/ on the printed origin. The included output was compiled with React and React DOM 19.3.1, lucide-react 0.468.0 and Vite 6.4.6 using temporary package aliases. The manifest targets Vite 7. No lockfile is included, so later builds may differ.
+
+The build preserves existing docs files. Before publishing, review all of docs and remove obsolete assets from earlier builds. Check the two role previews, search, filters and refresh. Confirm only static files are requested. Upload the updated source and docs together. Publishing from main /docs can update the live site on each push.
+
+## Local full-stack setup
 
 Use Python 3.12 and Node 22.12+ from this directory. The commands below are for PowerShell. Review dependencies before installing. No global packages or shell policy changes are needed.
 
@@ -30,7 +42,7 @@ Use Python 3.12 and Node 22.12+ from this directory. The commands below are for 
    .\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
    ~~~
 
-4. In another terminal run npm.cmd run dev and open the local address Vite prints. Vite proxies /api to port 8000. Select Admin or Staff and enter the corresponding demo password. To check the optimized bundle run npm.cmd run build followed by npm.cmd run preview. Keep both services on loopback.
+4. In another terminal run npm.cmd run dev and open the local address Vite prints. Vite proxies /api to port 8000. Select Admin or Staff and enter the corresponding demo password. To check the optimized bundle run npm.cmd run build:local followed by npm.cmd run preview:local. Keep both services on loopback.
 
 ### Optional MySQL
 
